@@ -174,6 +174,8 @@ jobs:
   build-for-windows-flutter:
     name: ${{ matrix.job.target }}
     needs: [build-RustDeskTempTopMostWindow, generate-bridge]
+    # Check the matching helper artifact per architecture so an ARM64 failure cannot skip x64.
+    if: ${{ !cancelled() && needs.generate-bridge.result == 'success' }}
     runs-on: ${{ matrix.job.os }}
     strategy:
       fail-fast: false
@@ -212,6 +214,13 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           submodules: recursive
+
+      - name: Download RustDeskTempTopMostWindow artifacts
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: ${{ inputs.upload-artifact }}
+        with:
+          name: ${{ matrix.job.arch == 'aarch64' && 'topmostwindow-artifacts-ARM64' || 'topmostwindow-artifacts-x64' }}
+          path: ./topmostwindow
 
       - name: Restore bridge files
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -332,6 +341,21 @@ jobs:
         with:
           name: ${{ matrix.job.target }}
 
+      - name: Download pinned Ninja for Windows x64
+        if: ${{ matrix.job.arch == 'x86_64' }}
+        # The API asset endpoint avoids HTTP 618 on the browser download URL.
+        shell: bash
+        run: |
+          downloads="${VCPKG_DOWNLOADS:-$VCPKG_ROOT/downloads}"
+          mkdir -p "$downloads"
+          cd "$downloads"
+          archive=ninja-win-1.13.2.zip
+          curl --fail --silent --show-error --location --retry 3 \
+            -H 'Accept: application/octet-stream' \
+            https://api.github.com/repos/ninja-build/ninja/releases/assets/318863577 \
+            -o "$archive"
+          echo "55d3d891e8fc6c8ad7f92e172125319896761e57c5125944613d9bbfa5b9374387e9fc1468ad5bcb31464f43fb1c455ea251343942595f42955dc67090aa12ee *$archive" | sha512sum -c -
+
       - name: Install vcpkg dependencies
         env:
           VCPKG_BINARY_SOURCES: ${{ steps.vcpkg-cache.outputs.binary-sources || 'clear' }}
@@ -438,12 +462,10 @@ jobs:
             ls -l ./libs/portable/Runner.res;
           fi
 
-      - name: Download RustDeskTempTopMostWindow artifacts
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      - name: Include RustDeskTempTopMostWindow
         if: ${{ inputs.upload-artifact }}
-        with:
-          name: ${{ matrix.job.arch == 'aarch64' && 'topmostwindow-artifacts-ARM64' || 'topmostwindow-artifacts-x64' }}
-          path: "./rustdesk"
+        shell: bash
+        run: cp ./topmostwindow/WindowInjection.dll ./rustdesk/
 
       - name: Upload unsigned
         if: env.UPLOAD_ARTIFACT == 'true'
@@ -614,9 +636,10 @@ jobs:
         with:
           prerelease: true
           tag_name: ${{ env.TAG_NAME }}
+          fail_on_unmatched_files: true
           files: |
-            ./SignOutput/rustdesk-*.msi
-            ./SignOutput/rustdesk-*.exe
+            ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
+            ./SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
 
   # The fallback for the flutter version, we use Sciter for 32bit Windows.
   build-for-windows-sciter:

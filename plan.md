@@ -16,3 +16,10 @@
 - ✅ 确认发布 Actions 已启动且当前无失败；按用户要求停止持续跟踪，不将运行中状态记为最终构建成功。
 
 安全边界：同步使用限定仓库范围的 `UPSTREAM_SYNC_TOKEN`，临时写入 Git extraheader 后清理，不强推、不覆盖已有标签；个人配置校验失败或出现非预期冲突时立即停止，不写入远端。
+
+## RustDesk v1.5.3 Windows 重新打包
+
+- ✅ 核对 `v1.5.3` 发布包及 12 月 1 日 CI 日志，定位 ARM64 辅助组件编译和 x64 Ninja 下载两处失败。
+- ✅ 修正 Windows 辅助组件构建和 Ninja 下载，发布时检查目标 EXE 与 MSI 均存在。
+- [ ] 执行 `actionlint` 并触发修订版打包。
+- [ ] 核对 Release 的 Windows amd64 EXE 并验证文件架构与校验和。
