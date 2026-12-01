@@ -21,5 +21,5 @@
 
 - ✅ 核对 `v1.5.3` 发布包及 12 月 1 日 CI 日志，定位 ARM64 辅助组件编译和 x64 Ninja 下载两处失败。
 - ✅ 修正 Windows 辅助组件构建和 Ninja 下载，发布时检查目标 EXE 与 MSI 均存在。
-- [ ] 执行 `actionlint` 并触发修订版打包。
-- [ ] 核对 Release 的 Windows amd64 EXE 并验证文件架构与校验和。
+- ✅ 对比 `actionlint` 基线，确认无新增问题，并触发 `v1.5.3-1` 打包。
+- ✅ 从 `v1.5.3-1` Release 下载 Windows amd64 EXE，实测为 PE32+ x86-64，SHA-256 与 Release 记录一致。
